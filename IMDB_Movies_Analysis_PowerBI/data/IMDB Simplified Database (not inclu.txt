@@ -1,0 +1,16 @@
+IMDB Simplified Database (not included due to size constraints)
+
+This project uses the public IMDB Non-Commercial Datasets, available from:
+https://developer.imdb.com/non-commercial-datasets/
+
+The original database (imdb_simplified.db ≈ 3 GB) can be downloaded or recreated
+from these IMDB sources. The analysis in this repository is based on data extracted
+from the following tables:
+ - name_basics
+ - title_basics
+ - title_ratings
+ - title_crew
+ - title_episode
+
+For replication, download the TSV files from IMDB, load them into a local SQLite
+database, and execute the SQL scripts included in the /scripts/ folder.

@@ -1,0 +1,104 @@
+-- ===== PARAMETERS / SLICERS =====
+Min Films = GENERATESERIES(1, 10, 1)
+
+Min Films Value =
+SELECTEDVALUE('Min Films'[Min Films], 2)
+
+-- ===== GLOBAL KPIs / BASELINES / LABELS =====
+Total Movies =
+COUNTROWS('movies')
+
+Years Covered =
+VAR a = MIN('movies'[startYear])
+VAR b = MAX('movies'[startYear])
+RETURN FORMAT(a, "0") & "-" & FORMAT(b, "0")
+
+Overall Avg Rating =
+AVERAGE('movies'[averageRating])
+
+Global Mean Rating =
+CALCULATE(AVERAGE('movies'[averageRating]), ALL('movies'))
+
+m Threshold Votes =
+PERCENTILEX.INC(ALL('movies'), 'movies'[numVotes], 0.80)
+
+Title Label =
+VAR TitleText = COALESCE('movies'[primaryTitle], "(untitled)")
+VAR Y = VALUE('movies'[startYear])
+VAR YearText = IF(ISBLANK(Y), "?", FORMAT(Y, "####"))
+RETURN TitleText & " (" & YearText & ")"
+
+Selection Summary (neat) =
+VAR SelTable  = VALUES('movies_genre'[genre])
+VAR SelCount  = COUNTROWS(SelTable)
+VAR AllCount  = CALCULATE(DISTINCTCOUNT('movies_genre'[genre]), ALL('movies_genre'))
+VAR y1 = MIN('Years'[Year])
+VAR y2 = MAX('Years'[Year])
+VAR GenreTextWhenAll = "All"
+VAR ListText = CONCATENATEX(SelTable, 'movies_genre'[genre], ", ", 'movies_genre'[genre], ASC)
+VAR GenreTextWhenSome = IF(SelCount <= 4, ListText, FORMAT(SelCount, "0") & " selected")
+VAR GenreText = IF(SelCount = 0 || SelCount = AllCount, GenreTextWhenAll, GenreTextWhenSome)
+RETURN "Filters — Genres: " & GenreText & " | Years: " & y1 & "-" & y2
+
+-- ===== MOVIE-LEVEL QUALITY & VOTES =====
+Weighted Rating =
+VAR v = SELECTEDVALUE('movies'[numVotes])
+VAR R = SELECTEDVALUE('movies'[averageRating])
+VAR m = [m Threshold Votes]
+VAR C = [Global Mean Rating]
+RETURN
+DIVIDE(v, v + m) * R +
+DIVIDE(m, v + m) * C
+
+Avg Rating by Year =
+AVERAGE('movies'[averageRating])
+
+Avg Weighted =
+AVERAGEX(VALUES('movies'[tconst]), [Weighted Rating])
+
+Votes Bucket =
+SWITCH(
+    TRUE(),
+    'movies'[numVotes] <= 50,         "≤50",
+    'movies'[numVotes] <= 200,        "51–200",
+    'movies'[numVotes] <= 1000,       "201–1K",
+    'movies'[numVotes] <= 5000,       "1K–5K",
+    'movies'[numVotes] <= 20000,      "5K–20K",
+    'movies'[numVotes] <= 100000,     "20K–100K",
+    'movies'[numVotes] <= 1000000,    "100K–1M",
+    "1M+"
+)
+
+-	DIRECTOR-LEVEL - 
+Movies per Director = DISTINCTCOUNT('movies_director'[tconst])
+
+Director Film Count = DISTINCTCOUNT('movies_director'[tconst])
+
+Director Avg Weighted = AVERAGEX(VALUES('movies_director'[tconst]), [Weighted Rating])
+
+Director Total Votes = SUMX( VALUES('movies_director'[tconst]),
+    CALCULATE(MAX('movies'[numVotes]))
+)
+
+Avg Rating (Director) = AVERAGE('movies_director'[averageRating])
+
+Avg Votes (Director) = AVERAGE('movies_director'[numVotes])
+
+Director Meets Min Films = IF([Director Film Count] >= 'Min Films'[Min Films Value], 1, 0)
+
+Eligible Directors = CALCULATE(
+    DISTINCTCOUNT('movies_director'[directorName]),
+    FILTER(ALL('movies_director'[directorName]), [Director Meets Min Films] = 1)
+)
+
+-	GENRE-LEVEL – 
+
+Movies per Genre = DISTINCTCOUNT('movies_genre'[tconst])
+
+Movies by Genre = COUNTROWS('movies_genre')
+
+Titles (Genre) = DISTINCTCOUNT('movies_genre'[tconst])
+
+Titles 7.5+ (Genre) = CALCULATE([Titles (Genre)], 'movies'[averageRating] >= 7.5)
+
+Votes by Genre = SUM('movies_genre'[numVotes])

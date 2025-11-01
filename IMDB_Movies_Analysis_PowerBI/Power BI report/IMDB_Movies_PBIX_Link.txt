@@ -1,0 +1,7 @@
+Due to GitHub’s 100MB file-size limit, the Power BI (.pbix) file for this project
+is hosted externally on Google Drive.
+
+📂 Download the full dashboard here:
+https://drive.google.com/file/d/1jfSjz4bhTv1j7Hhk6S3csRXKg1LRkkqR/view?usp=sharing
+
+This file includes all visuals, DAX measures, and datasets used in the report.
